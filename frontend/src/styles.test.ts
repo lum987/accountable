@@ -13,10 +13,18 @@ function declarations(block: string): Record<string, string> {
   return found;
 }
 
+/** The block's own declarations, without any nested blocks such as @keyframes. */
 function block(selector: string): string {
   const start = CSS.indexOf(selector);
   if (start === -1) throw new Error(`No block for ${selector}`);
-  return CSS.slice(CSS.indexOf("{", start) + 1, CSS.indexOf("}", start));
+  let own = "";
+  let depth = 0;
+  for (const char of CSS.slice(CSS.indexOf("{", start))) {
+    depth += char === "{" ? 1 : char === "}" ? -1 : 0;
+    if (depth === 0) return own;
+    if (depth === 1 && char !== "{" && char !== "}") own += char;
+  }
+  throw new Error(`Unclosed block for ${selector}`);
 }
 
 const LIGHT = declarations(block("@theme {"));

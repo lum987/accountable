@@ -99,11 +99,11 @@ These are the decisions the project owner has made, and the limits they leave.
 - **N1.** A top bar on every screen links to the five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. The app opens on the Dashboard.
 - **N2.** Every section and record has its own address, so refresh, back and forward all work.
 - **N3.** The app is designed for a laptop or desktop screen at 1280px wide and up, in light and dark mode. There's no phone layout.
-- **N7.** A sun-or-moon button sits in the top bar, beside today's date, on every screen. It switches between light and dark mode. Dialogs, messages and charts follow the same mode. Only the colors change: layout, text and figures stay the same.
-- **N8.** Light mode is the default. The chosen mode is saved in the browser and used on the next visit and after a refresh. It doesn't follow the computer's own dark-mode setting.
 - **N4.** Opening a record that no longer exists shows "This deal no longer exists" (or the matching word) with a link back to its section. So does an address that couldn't be a record, such as `/deals/abc`. An unknown address shows "This page no longer exists" with a link to the Dashboard, and keeps the top bar.
 - **N5.** If the backend can't be reached, the app says so and says to check that Accountable is still running. It never shows a blank screen.
 - **N6.** If a screen's data can't be read for any other reason, the screen says so and offers Try again. What's already showing stays, and a failed read never shows figures or an empty list as if they were real.
+- **N7.** A sun-or-moon button sits in the top bar, beside today's date, on every screen. It switches between light and dark mode. Dialogs, messages and charts follow the same mode. Only the colors change: layout, text and figures stay the same.
+- **N8.** Light mode is the default. The chosen mode is saved in the browser and used on the next visit and after a refresh. It doesn't follow the computer's own dark-mode setting.
 
 ## Tables
 
@@ -578,7 +578,7 @@ Each token is defined once per mode in `styles.css`, and the components use only
 | Small chip, Information | `#107FA4`, white text | same | Negotiation chips (4.57:1) |
 | Small chip, Alert | `#D23E62`, white text | same | Late, Overdue and Lost chips (4.56:1) |
 | Late tint | `#FDECF1` | `#3A1620` | Late cards (light: Midnight text, 10.61:1; dark: Sea Mist text, 10.98:1) |
-| Grid line | light grey-blue | `#1A4350` | Chart grid lines |
+| Grid line | `#E4ECEE` | `#1A4350` | Chart grid lines |
 | Won | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Won stage fill and Won bars (dark uses Midnight text on it, 11.24:1) |
 
 The dark values are chosen from the brand's dark-mode page color and Sea Mist ink. Panels are near-black, so they stay distinct from the page without an outline. Raspberry and Cerulean keep the same fills in both modes, because white text is 3.96:1 and 3.62:1 on them, which is already the agreed exception (Decision 2).
@@ -640,7 +640,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Instrument 
 - **Bar chart:** thin Midnight bars with 4px rounded tops in light mode, and thin Sea Mist bars in dark mode, because Midnight disappears on the dark panel. The current month is a lighter tint of the same color, labeled "so far". In dark mode that tint is Muted ink `#8FAAB3`.
 - **Sales funnel:** stacked segments narrowing from top to bottom, in stage colors, with 2px gaps and softly rounded corners. The top edge of each segment is as wide as the value that reached it, and the last segment tapers a little further so the shape ends in a neat spout. Each stage name sits inside its segment in the stage's text color. Its full value sits to the right in ink, joined by a dotted leader line. The percentage carried forward sits in a pale pill level with the join between two stages, because it describes the step between them. Build it with Recharts' `FunnelChart` and a custom `shape`.
 - **Pipeline band:** compact blocks, 76px tall, sized by value with 2px gaps. A small stage keeps a minimum width so its label still fits.
-- **All charts:** one axis per chart, so revenue and deal count are never on the same one. Pale horizontal grid lines only, which are the Grid line token in dark mode. Direct labels on the current month only, which is usually the highest in the sample data. Text is in ink, never the series color. Each chart has a hover tooltip.
+- **All charts:** one axis per chart, so revenue and deal count are never on the same one. Pale horizontal grid lines only, which are the Grid line token in dark mode. Direct labels on the current month only, which is usually the highest in the sample data. Text is in ink, never the series color. Text on the Sea Green fill, such as the line chart's month labels and the money labels below the line, is Midnight in both modes, because Sea Mist on Sea Green is 1.30:1. Each chart has a hover tooltip.
 - **Money on axes:** shortened with the currency, such as `$40k` and `$1.2M`.
 
 ### Motion

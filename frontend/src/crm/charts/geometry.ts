@@ -51,3 +51,9 @@ export function revenueEdges(width: number, height: number, months: number, top:
     bottom: (-top * bottom) / (height - above - bottom),
   };
 }
+
+/** The pixel height of a value on the revenue chart, measured from the top of the chart. */
+export function revenueY(value: number, height: number, top: number, bottom: number) {
+  const { top: above } = REVENUE_MARGIN;
+  return above + ((top - value) / (top - bottom)) * (height - above);
+}

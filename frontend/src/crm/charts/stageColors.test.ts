@@ -18,7 +18,8 @@ describe("stage colors", () => {
 
   it("uses Sea Mist for Won in dark mode, not Midnight, which would vanish on the dark page", () => {
     expect(STAGE_COLORS.won.fill).toBe("var(--color-won)");
-    const dark = CSS.slice(CSS.indexOf('[data-theme="dark"] {'));
+    const start = CSS.indexOf('[data-theme="dark"] {');
+    const dark = CSS.slice(start, CSS.indexOf("}", start));
     expect(dark).toMatch(/--color-won:\s*#cdd8db;/);
   });
 });
