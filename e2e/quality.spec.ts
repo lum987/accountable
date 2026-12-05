@@ -61,6 +61,15 @@ test("a walk through every screen and main action logs no console errors", async
   await page.waitForLoadState("networkidle");
 });
 
+test("every section logs no console errors in dark mode", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("accountable-theme", "dark"));
+  for (const path of [...SECTIONS, ...(await recordPaths(page))]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  }
+});
+
 async function tabThrough(page: Page, presses: number) {
   const reached = new Set<string>();
   for (let press = 0; press < presses; press += 1) {
@@ -84,7 +93,8 @@ async function tabThrough(page: Page, presses: number) {
 test("every control can be reached by Tab and shows a focus ring", async ({ page }) => {
   await page.goto("/organizations");
   await expect(page.locator("tbody tr").first()).toBeVisible();
-  const table = await tabThrough(page, 18);
+  // One more stop than before: the theme toggle in the top bar.
+  const table = await tabThrough(page, 19);
   for (const name of ["A Dashboard", "A Deals", "BUTTON Add organization", "INPUT Search organizations", "BUTTON Name"]) {
     expect([...table], name).toContain(name);
   }

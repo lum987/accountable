@@ -574,6 +574,7 @@ Each token is defined once per mode in `styles.css`, and the components use only
 | Marigold text | `#866522` | `#FFC145` | If Marigold is ever needed as text (light: 5.39:1 on white, 4.86:1 on Page; dark: 11.23:1 on panel) |
 | Information | `#118AB2` Cerulean, white text | same | Focus rings, stage-change entries, charts (dark: 4.59:1 on panel for ring and text) |
 | Alert | `#EF476F` Raspberry, white text | same | Delete buttons, charts |
+| Error text | `#D23E62` | `#F07090` | Error messages beside fields (dark: 6.43:1 on panel) |
 | Small chip, Information | `#107FA4`, white text | same | Negotiation chips (4.57:1) |
 | Small chip, Alert | `#D23E62`, white text | same | Late, Overdue and Lost chips (4.56:1) |
 | Late tint | `#FDECF1` | `#3A1620` | Late cards (light: Midnight text, 10.61:1; dark: Sea Mist text, 10.98:1) |
