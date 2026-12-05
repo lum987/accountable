@@ -27,3 +27,7 @@ Run `npm run check` from the project root before calling any work finished, and 
 `npm test` is the tests alone, and `npm run check` runs it too. It runs the type check, the backend unit tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright), ends with a summary, and exits with an error if any of them failed. It takes about two minutes on 10 cores, and uses its own temporary databases. It picks the number of end-to-end workers from the machine's cores and memory. `ACCOUNTABLE_TEST_WORKERS=2 npm test` sets it by hand.
 
 Pytest and Playwright refuse to start on their own, because `npm test` is what sets up those databases.
+
+## Deploy
+
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
