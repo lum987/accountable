@@ -26,7 +26,7 @@ A new user, with only the sample data and no instructions, can answer each of th
 
 ### Not built
 
-These are out of scope, and every requirement below assumes it: sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+These are out of scope, and every requirement below assumes it: sign-in, user accounts or several users; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 Two things are for later and need their own design: sign-in with several people sharing the same data and a record of who did what, and making Accountable available to people beyond the computer it runs on.
 
@@ -75,6 +75,7 @@ These are the decisions the project owner has made, and the limits they leave.
 - The dashboard's won figures link to Deals showing Won deals only. Deals has no stage filter of its own, so this one only shows after following those links, with a button to show every stage.
 - Moving between open stages in the deal form leaves the close date alone, including one that's just been typed. A trip through Won or Lost and back restores it.
 - Leaving the When box untouched keeps an activity's exact time. The box only holds minutes.
+- Dark mode changes colors only. Won, the bar chart's bars and the Won figures use Sea Mist instead of Midnight in dark mode, because Midnight on the dark page would be 1.51:1 and disappear. This is the one place a stage's color changes, and it's the same in every dark-mode view.
 ---
 
 # Part 1: Requirements
@@ -97,7 +98,9 @@ These are the decisions the project owner has made, and the limits they leave.
 
 - **N1.** A top bar on every screen links to the five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. The app opens on the Dashboard.
 - **N2.** Every section and record has its own address, so refresh, back and forward all work.
-- **N3.** The app is designed for light mode at 1280px wide and up. There's no phone layout.
+- **N3.** The app is designed for a laptop or desktop screen at 1280px wide and up, in light and dark mode. There's no phone layout.
+- **N7.** A sun-or-moon button sits in the top bar, beside today's date, on every screen. It switches between light and dark mode. Dialogs, messages and charts follow the same mode. Only the colors change: layout, text and figures stay the same.
+- **N8.** Light mode is the default. The chosen mode is saved in the browser and used on the next visit and after a refresh. It doesn't follow the computer's own dark-mode setting.
 - **N4.** Opening a record that no longer exists shows "This deal no longer exists" (or the matching word) with a link back to its section. So does an address that couldn't be a record, such as `/deals/abc`. An unknown address shows "This page no longer exists" with a link to the Dashboard, and keeps the top bar.
 - **N5.** If the backend can't be reached, the app says so and says to check that Accountable is still running. It never shows a blank screen.
 - **N6.** If a screen's data can't be read for any other reason, the screen says so and offers Try again. What's already showing stays, and a failed read never shows figures or an empty list as if they were real.
@@ -479,6 +482,7 @@ A timeline merges activities and stage changes in the backend, removes duplicate
 ## Frontend
 
 - **Data:** TanStack Query holds all server data, and it refetches when the window regains focus. After any write, invalidate everything. With one user and this little data, that's simple and hard to get wrong.
+- **Theme:** the color tokens are CSS custom properties in `styles.css`, defined for light mode on `:root` and for dark mode on `[data-theme="dark"]`. Tailwind reads them as theme colors, so no component sets a color by hand. The chosen mode is kept in browser storage, not in the database, and is applied to `<html>` before the first paint, so there's no flash of the wrong mode. No new dependency is used.
 - **Today:** the page can stay open for days, so anything on screen that depends on the date uses `useToday`, which checks the clock every minute and whenever the window is used again. The dashboard reads its figures again when the day changes.
 - **Instant updates:** only the pipeline move and the follow-up tick update the screen before the server replies, and both roll back on failure.
 - **Board figures:** worked out in the browser from the deals list, so they change as a card lands. They use the same formula as the backend, with a unit test on each side using the same cases.
@@ -488,7 +492,7 @@ A timeline merges activities and stage changes in the backend, removes duplicate
 
 ### Shell
 
-A white rounded bar across the top holds the Accountable wordmark, set in Instrument Sans, then the five sections with icons and labels, and today's date at the far right. The current section is a Sea Green pill with Midnight text. The bar floats on the page background with space around it, so there's no line across the top of the page. There's no logo yet: `assets/accountable.jpg` is the course illustration.
+A white rounded bar across the top (near-black in dark mode) holds the Accountable wordmark, set in Instrument Sans, then the five sections with icons and labels, today's date, and the light/dark toggle at the far right. The current section is a Sea Green pill with Midnight text in both modes. The bar floats on the page background with space around it, so there's no line across the top of the page. There's no logo yet: `assets/accountable.jpg` is the course illustration.
 
 ### Dashboard
 
@@ -553,24 +557,30 @@ Cards are white on the page background and lead with their value, so the money i
 
 ## Visual design
 
-Accountable's brand guidelines, in the brand skill, are the source for all of this, and take priority over any general design guidance. The product is light mode, for a laptop or desktop screen. Every screen should look sharp, modern and professional, and the dashboard visually stunning, with a line chart, a bar chart and a visual of the pipeline.
+Accountable's brand guidelines, in the brand skill, are the source for all of this, and take priority over any general design guidance. The product has a light mode, which is the default, and a dark mode, both for a laptop or desktop screen. Every screen should look sharp, modern and professional, and the dashboard visually stunning, with a line chart, a bar chart and a visual of the pipeline.
 
 ### Color tokens
 
-| Token | Value | Use |
-|---|---|---|
-| Page | `#F0F4F5` | Page background, row hover |
-| Panel | `#FFFFFF` | Panels and cards |
-| Ink | `#073B4C` Midnight | All body text and headings |
-| Muted ink | `#4A6B76` | Secondary text (5.74:1 on white, 5.19:1 on Page) |
-| Primary | `#06D6A0` Sea Green, Midnight text | Main buttons, current section |
-| Sea Green text | `#047A5B` | If Sea Green is ever needed as text (5.33:1 on white, 4.81:1 on Page) |
-| Marigold text | `#866522` | If Marigold is ever needed as text (5.39:1 on white, 4.86:1 on Page) |
-| Information | `#118AB2` Cerulean, white text | Focus rings, stage-change entries, charts |
-| Alert | `#EF476F` Raspberry, white text | Delete buttons, charts |
-| Small chip, Information | `#107FA4`, white text | Negotiation chips (4.57:1) |
-| Small chip, Alert | `#D23E62`, white text | Late, Overdue and Lost chips (4.56:1) |
-| Late tint | `#FDECF1` | Late cards (Midnight text on it is 10.61:1) |
+Each token is defined once per mode in `styles.css`, and the components use only the token names. Light mode values are the defaults.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| Page | `#F0F4F5` | `#04232E` | Page background, row hover (dark: 6.67:1 for muted ink) |
+| Panel | `#FFFFFF` | `#021820` | Panels and cards |
+| Ink | `#073B4C` Midnight | `#CDD8DB` Sea Mist | All body text and headings (dark: 12.51:1 on panel, 11.24:1 on page) |
+| Muted ink | `#4A6B76` | `#8FAAB3` | Secondary text (light: 5.74:1 on white, 5.19:1 on Page; dark: 7.42:1 on panel, 6.67:1 on page) |
+| Primary | `#06D6A0` Sea Green, Midnight text | same | Main buttons, current section |
+| Sea Green text | `#047A5B` | `#06D6A0` | If Sea Green is ever needed as text (light: 5.33:1 on white, 4.81:1 on Page; dark: 9.65:1 on panel) |
+| Marigold text | `#866522` | `#FFC145` | If Marigold is ever needed as text (light: 5.39:1 on white, 4.86:1 on Page; dark: 11.23:1 on panel) |
+| Information | `#118AB2` Cerulean, white text | same | Focus rings, stage-change entries, charts (dark: 4.59:1 on panel for ring and text) |
+| Alert | `#EF476F` Raspberry, white text | same | Delete buttons, charts |
+| Small chip, Information | `#107FA4`, white text | same | Negotiation chips (4.57:1) |
+| Small chip, Alert | `#D23E62`, white text | same | Late, Overdue and Lost chips (4.56:1) |
+| Late tint | `#FDECF1` | `#3A1620` | Late cards (light: Midnight text, 10.61:1; dark: Sea Mist text, 10.98:1) |
+| Grid line | light grey-blue | `#1A4350` | Chart grid lines |
+| Won | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Won stage fill and Won bars (dark uses Midnight text on it, 11.24:1) |
+
+The dark values are chosen from the brand's dark-mode page color and Sea Mist ink. Panels are near-black, so they stay distinct from the page without an outline. Raspberry and Cerulean keep the same fills in both modes, because white text is 3.96:1 and 3.62:1 on them, which is already the agreed exception (Decision 2).
 
 ### Stage, chip and chart colors
 
@@ -580,7 +590,7 @@ Accountable's brand guidelines, in the brand skill, are the source for all of th
 | Qualified | Marigold `#FFC145` | Midnight |
 | Proposal | Coral `#F78C6B` | Midnight |
 | Negotiation | Cerulean `#118AB2` | White |
-| Won | Midnight `#073B4C` | Sea Mist `#CDD8DB` |
+| Won | Midnight `#073B4C` (dark mode: Sea Mist `#CDD8DB`) | Sea Mist `#CDD8DB` (dark mode: Midnight) |
 | Lost | Raspberry `#EF476F` | White |
 
 A stage keeps its color everywhere. Negotiation and Lost chips use the small chip shades above, and larger fills, such as the pipeline band, the funnel and the pipeline's column headers, use the colors in this table. Other sets of three follow the brand's trio:
@@ -616,7 +626,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Instrument 
 ### Shapes
 
 - Panels have a 16px radius, cards 10px, inputs and buttons 8px, and chips are fully round.
-- Panels are white on the page background, with no outline and no shadow.
+- Panels are white in light mode and near-black in dark mode, on the page background, with no outline and no shadow.
 - There are no gradient fills, and no borders on one edge of a panel. There's no line across the top of the page.
 - Late cards are marked by the chip and tint, never a colored edge.
 - Pipeline columns are headed by a solid block in the stage color, never a colored bar or edge.
@@ -624,17 +634,17 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Instrument 
 
 ### Charts
 
-- **Line chart:** a 2px Midnight line over a solid Sea Green area that runs to the panel's left, right and bottom edges. Won is Midnight, and the fill brings in the brand's primary color without losing the line. The money axis sits inside the panel on the right, and the month labels sit on the fill. The revenue figure sits at the top left on a white backing, so grid lines don't run through it.
+- **Line chart:** a 2px Midnight line over a solid Sea Green area that runs to the panel's left, right and bottom edges. Won is Midnight in light mode and Sea Mist in dark mode, and the fill brings in the brand's primary color without losing the line. The money axis sits inside the panel on the right, and the month labels sit on the fill. The revenue figure sits at the top left on a white backing, so grid lines don't run through it.
 - **Line's current month:** the last segment is dashed, so an unfinished month doesn't look like a fall in sales.
-- **Bar chart:** thin Midnight bars with 4px rounded tops. The current month is a lighter tint of the same color, labeled "so far".
+- **Bar chart:** thin Midnight bars with 4px rounded tops in light mode, and thin Sea Mist bars in dark mode, because Midnight disappears on the dark panel. The current month is a lighter tint of the same color, labeled "so far". In dark mode that tint is Muted ink `#8FAAB3`.
 - **Sales funnel:** stacked segments narrowing from top to bottom, in stage colors, with 2px gaps and softly rounded corners. The top edge of each segment is as wide as the value that reached it, and the last segment tapers a little further so the shape ends in a neat spout. Each stage name sits inside its segment in the stage's text color. Its full value sits to the right in ink, joined by a dotted leader line. The percentage carried forward sits in a pale pill level with the join between two stages, because it describes the step between them. Build it with Recharts' `FunnelChart` and a custom `shape`.
 - **Pipeline band:** compact blocks, 76px tall, sized by value with 2px gaps. A small stage keeps a minimum width so its label still fits.
-- **All charts:** one axis per chart, so revenue and deal count are never on the same one. Pale horizontal grid lines only. Direct labels on the current month only, which is usually the highest in the sample data. Text is in ink, never the series color. Each chart has a hover tooltip.
+- **All charts:** one axis per chart, so revenue and deal count are never on the same one. Pale horizontal grid lines only, which are the Grid line token in dark mode. Direct labels on the current month only, which is usually the highest in the sample data. Text is in ink, never the series color. Each chart has a hover tooltip.
 - **Money on axes:** shortened with the currency, such as `$40k` and `$1.2M`.
 
 ### Motion
 
-The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs fade in quickly. Nothing else moves, and all of it stops under reduced motion.
+The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs fade in quickly. Switching mode changes the colors at once, with no animation. Nothing else moves, and all of it stops under reduced motion.
 
 ### Words
 
@@ -652,6 +662,7 @@ Plain business English, short labels, no exclamation marks.
 | Failed read | Couldn't load this. |
 | Failed read, with something already showing | Couldn't refresh this, so it may be out of date. |
 | Delete dialog | Delete Harbor & Pine? Its 4 contacts and 3 deals will stay, with no organization. This can't be undone. |
+| Mode toggle, label | Switch to dark mode. Switch to light mode. |
 
 Money always carries its currency, as in `$48,000`. Dates read `Oct 31, 2026`, and times read `Oct 31, 3:20 PM`.
 
@@ -663,7 +674,7 @@ The project owner compared three mockups and chose:
 - **Mockup 3, Deal wall:** the style of the pipeline board.
 - **A new top-down sales funnel** in place of Mockup 2's funnel bars, in the style common in sales CRMs.
 
-`docs/mockups/4-chosen-design.html` brings these together, with `4-chosen-design-dashboard.png` and `4-chosen-design-pipeline.png` beside it. Build to it, and compare the app with it after any visual change. Mockups 1 to 3 stay in the folder as a record of the options, and aren't a reference for the build.
+`docs/mockups/4-chosen-design.html` brings these together, with `4-chosen-design-dashboard.png` and `4-chosen-design-pipeline.png` beside it. Build to it, and compare the app with it after any visual change. The chosen design is light mode. Dark mode follows the same layout with the dark tokens above; its screenshots are kept in `docs/changes/dark-mode/`. Mockups 1 to 3 stay in the folder as a record of the options, and aren't a reference for the build.
 
 The figures in the mockups come from `docs/mockups/shared.js` and are examples. The app's sample data follows M1 to M5.
 
@@ -736,6 +747,7 @@ There's no sign-in, so the app relies on being reachable only from this computer
 | Area | Requirements | Checked by |
 |---|---|---|
 | Start and land on the dashboard | C1, C2, N1 to N5, M1 to M5 | `e2e/start.spec.ts` |
+| Light and dark mode | N7, N8 | `e2e/theme.spec.ts` |
 | Tables, delete, reset, empty | T1 to T9, F1 to F9, D1 to D3, C3 to C6 | `e2e/records.spec.ts`, `e2e/data.spec.ts` |
 | Filter and record pages | T6, R1 to R5 | `e2e/records.spec.ts` |
 | Pipeline | P1 to P9, S1 to S6 | `e2e/pipeline.spec.ts` |
