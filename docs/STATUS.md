@@ -10,6 +10,7 @@ The MVP is built and its automated tests pass. `docs/spec.md` has the requiremen
 - **Phase 6, pipeline:** done. The first board used `@dnd-kit/sortable` and had a 241ms task at the limits, so it now has one draggable and a droppable per column, and slides the cards apart itself. The longest task while dragging into a 240-card column is about 70ms to 180ms, against the project owner's limit of about 250ms. `@dnd-kit/sortable` is gone and the spec says why.
 - **Phase 7, dashboard:** done. It was checked against the mockup at both sizes with sample data, an empty database and data at the limits.
 - **Phase 8, finish the build:** done.
+- **Dark mode:** done. A sun-or-moon toggle in the top bar switches modes, and the choice is saved in the browser (light by default). Colors come from tokens in `styles.css`; Light values are unchanged, which a screenshot comparison with the previous build confirmed apart from the toggle. Contrast is checked from the stylesheet by `styles.test.ts`. Error text got its own token, because Raspberry was 3.99:1 on the dark panel. Screenshots are in `docs/changes/dark-mode/`. Review fix: the revenue chart's month labels, and the money labels on the fill, are Midnight in both modes, because Sea Mist on Sea Green was 1.30:1.
 
 ## Compared with the chosen mockup
 

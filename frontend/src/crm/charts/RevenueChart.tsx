@@ -3,10 +3,14 @@ import { Area, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from 
 import { money, shortMoney } from "../../lib/money";
 import type { Dashboard } from "../queries";
 import { ChartTooltip } from "./ChartTooltip";
-import { REVENUE_MARGIN, revenueEdges, useSize } from "./geometry";
+import { REVENUE_MARGIN, revenueEdges, revenueY, useSize } from "./geometry";
 import { MonthsTable } from "./MonthsTable";
 
 const AXIS_TEXT = { fill: "var(--color-ink)", fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 500 };
+// Text on the Sea Green fill stays Midnight in both modes, because Sea Mist ink on it is 1.30:1.
+const ON_FILL_TEXT = { ...AXIS_TEXT, fill: "var(--color-midnight)" };
+// A money label's baseline sits 5px above its grid line, so its middle is about 10px above.
+const LABEL_MIDDLE = 10;
 
 function niceTop(value: number) {
   const power = 10 ** Math.floor(Math.log10(value));
@@ -33,11 +37,13 @@ function Tip({ active, payload }: TipProps) {
   return <ChartTooltip value={money(row.revenue)} label={row.current ? `${row.label} so far` : row.label} />;
 }
 
-type TickProps = { x?: number; y?: number; payload?: { value: number } };
+type TickProps = { x?: number; y?: number; payload?: { value: number }; fillTop?: number };
 
-function MoneyTick({ x = 0, y = 0, payload }: TickProps) {
+/** The labels sit by the right edge, where the fill is flat, so some are on the fill and some above it. */
+function MoneyTick({ x = 0, y = 0, payload, fillTop = Infinity }: TickProps) {
+  const onFill = y - LABEL_MIDDLE > fillTop;
   return (
-    <text x={x + 6} y={y - 5} textAnchor="end" style={AXIS_TEXT}>
+    <text x={x + 6} y={y - 5} textAnchor="end" style={onFill ? ON_FILL_TEXT : AXIS_TEXT}>
       {shortMoney(payload?.value ?? 0)}
     </text>
   );
@@ -47,7 +53,7 @@ type DotProps = { cx?: number; cy?: number; payload?: Row };
 
 function EndDot({ cx, cy, payload }: DotProps) {
   if (!payload?.current || cx === undefined || cy === undefined) return null;
-  return <circle cx={cx} cy={cy} r={5} fill="var(--color-ink)" stroke="#fff" strokeWidth={2} />;
+  return <circle cx={cx} cy={cy} r={5} fill="var(--color-won)" stroke="var(--color-on-fill)" strokeWidth={2} />;
 }
 
 export function RevenueChart({ months }: { months: Dashboard["months"] }) {
@@ -104,7 +110,7 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
               mirror
               axisLine={false}
               tickLine={false}
-              tick={AXIS_TEXT}
+              tick={ON_FILL_TEXT}
               interval={0}
             />
             <YAxis
@@ -114,7 +120,7 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
               mirror
               axisLine={false}
               tickLine={false}
-              tick={<MoneyTick />}
+              tick={<MoneyTick fillTop={revenueY(months[last].revenue, size.height, top, edges.bottom)} />}
               tickMargin={12}
               allowDataOverflow
             />
@@ -131,7 +137,7 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
             <Line
               type="linear"
               dataKey="solid"
-              stroke="var(--color-ink)"
+              stroke="var(--color-won)"
               strokeWidth={2}
               dot={false}
               activeDot={false}
@@ -140,7 +146,7 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
             <Line
               type="linear"
               dataKey="dashed"
-              stroke="var(--color-ink)"
+              stroke="var(--color-won)"
               strokeWidth={2}
               strokeDasharray="4 4"
               dot={<EndDot />}

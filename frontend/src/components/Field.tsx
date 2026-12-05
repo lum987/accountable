@@ -16,7 +16,7 @@ export function Field({ label, htmlFor, error, children }: Props) {
       </label>
       {children}
       {error?.message && (
-        <p role="alert" className="text-[13px] leading-[18px] text-chip-alert">
+        <p role="alert" className="text-[13px] leading-[18px] text-alert-text">
           {error.message}
         </p>
       )}

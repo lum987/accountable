@@ -2,9 +2,11 @@ import { NavLink, Outlet } from "react-router";
 import { Toaster } from "sonner";
 
 import { formatDate } from "../lib/dates";
+import { useTheme } from "../lib/theme";
 import { useToday } from "../lib/useToday";
 import { ConnectionMessage } from "./ConnectionMessage";
 import { Icon, type IconName } from "./Icon";
+import { ThemeToggle } from "./ThemeToggle";
 
 const SECTIONS: { to: string; label: string; icon: IconName }[] = [
   { to: "/", label: "Dashboard", icon: "dashboard" },
@@ -16,6 +18,7 @@ const SECTIONS: { to: string; label: string; icon: IconName }[] = [
 
 export function Shell() {
   const today = useToday();
+  const [theme, toggleTheme] = useTheme();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="mx-5 mt-3 flex h-14 flex-none items-center gap-7 rounded-panel bg-panel pr-[18px] pl-5">
@@ -28,7 +31,7 @@ export function Shell() {
               end={to === "/"}
               className={({ isActive }) =>
                 `flex h-9 items-center gap-[7px] rounded-control px-3 font-medium ${
-                  isActive ? "bg-sea-green font-semibold" : "hover:bg-page"
+                  isActive ? "bg-sea-green font-semibold text-midnight" : "hover:bg-page"
                 }`
               }
             >
@@ -37,13 +40,16 @@ export function Shell() {
             </NavLink>
           ))}
         </nav>
-        <span className="num ml-auto text-[13px] text-muted">{formatDate(today)}</span>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="num text-[13px] text-muted">{formatDate(today)}</span>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
       </header>
       <ConnectionMessage />
       <main className="flex min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
-      <Toaster position="bottom-center" toastOptions={{ className: "font-sans" }} />
+      <Toaster theme={theme} position="bottom-center" toastOptions={{ className: "font-sans" }} />
     </div>
   );
 }

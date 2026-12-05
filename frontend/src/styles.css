@@ -19,6 +19,16 @@
   --color-late-tint: #fdecf1;
   --color-grid: #e4ecee;
   --color-bar-soft: #839da5;
+  /* Fixed text colors for fills that don't change between modes. */
+  --color-midnight: #073b4c;
+  --color-on-fill: #ffffff;
+  /* Error text on the panel. Raspberry itself is too dark on the dark panel, so dark mode lifts it. */
+  --color-alert-text: #d23e62;
+  /* Won is Midnight in light mode and Sea Mist in dark mode, so it stays visible on the page. */
+  --color-won: #073b4c;
+  --color-won-ink: #cdd8db;
+  /* Behind dialogs. */
+  --color-scrim: #073b4c;
 
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
@@ -50,7 +60,32 @@
   }
 }
 
+/* Dark mode redefines the same names. Light values stay in @theme above. */
+[data-theme="dark"] {
+  /* Native date fields, scrollbars and selects follow the mode too. */
+  color-scheme: dark;
+  --color-page: #04232e;
+  --color-panel: #021820;
+  --color-ink: #cdd8db;
+  --color-muted: #8faab3;
+  --color-sea-green-text: #06d6a0;
+  --color-marigold-text: #ffc145;
+  --color-late-tint: #3a1620;
+  --color-grid: #1a4350;
+  --color-bar-soft: #8faab3;
+  --color-won: #cdd8db;
+  --color-won-ink: #073b4c;
+  --color-alert-text: #f07090;
+  --color-scrim: #000000;
+  --shadow-rgb: 0 0 0;
+}
+
 @layer base {
+  :root {
+    /* Shadows are a tint plus an alpha in each use, so the tint is one number triple. */
+    --shadow-rgb: 7 59 76;
+  }
+
   html,
   body {
     margin: 0;
@@ -151,7 +186,7 @@
 
   .btn-primary {
     background: var(--color-sea-green);
-    color: var(--color-ink);
+    color: var(--color-midnight);
   }
 
   .btn-secondary {
