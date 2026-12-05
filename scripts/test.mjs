@@ -4,6 +4,9 @@
 // 2. The end-to-end tests, on as many workers as this machine can run well.
 // 3. The speed tests, alone, because their timings need a quiet machine.
 //
+// ACCOUNTABLE_TEST_KEEP=<folder> keeps the run's files (reports, screenshots of failed
+// browser tests) in that folder instead of deleting them, so CI can upload them.
+//
 // Options, used by npm run check:
 //   --coverage  fail if unit test coverage is under 80%, on the backend or the frontend
 //   --unit      skip the end-to-end and speed tests
@@ -11,7 +14,7 @@
 // The database path is chosen here, once, because Playwright reads its config again
 // in every worker: a path made there would differ between the servers and the resets.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { availableParallelism, tmpdir, totalmem } from "node:os";
 import path from "node:path";
 
@@ -38,7 +41,9 @@ try {
   process.exit(1);
 }
 
-const folder = mkdtempSync(path.join(tmpdir(), "accountable-test-"));
+const keep = process.env.ACCOUNTABLE_TEST_KEEP ? path.resolve(process.env.ACCOUNTABLE_TEST_KEEP) : null;
+const folder = keep ?? mkdtempSync(path.join(tmpdir(), "accountable-test-"));
+if (keep) mkdirSync(keep, { recursive: true });
 const report = (name) => path.join(folder, name);
 const text = (file) => readFileSync(report(file), "utf8");
 
@@ -142,7 +147,7 @@ if (!unitOnly) {
   finished.push(await run(browserLayer("Speed", "speed", 1)));
 }
 
-rmSync(folder, { recursive: true, force: true });
+if (!keep) rmSync(folder, { recursive: true, force: true });
 
 const summary = summarize(finished, performance.now() - startedAt);
 console.log(summary.text);

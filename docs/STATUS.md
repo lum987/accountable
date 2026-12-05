@@ -165,6 +165,10 @@ Then it runs `npm test` with a coverage floor: at least 80% of the backend, and 
 - **Coding agent, on finishing a turn (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick` and sends a failure back to the agent. It blocks once per stop, so it can't loop.
 - **Coding agent, before an edit (`.claude/hooks/block-env-edit.mjs`):** blocks edits to `.env` and `.env.*`, except `.env.example`. It covers the edit tools, not shell commands.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` has one job, `check`, that runs on every push to any branch. It installs `gitleaks` and scans the files and the history first, then installs Node and uv and runs `npm run check` with the Google Chrome on GitHub's runner. If it fails, the run uploads the `playwright-report` artifact. It uses no secrets. `ACCOUNTABLE_TEST_KEEP=<folder> npm test` keeps the test run's reports and the screenshots of failed browser tests in that folder instead of deleting them, which is how the workflow gets them.
+
 ## Running the tests
 
 `npm test` runs the type check and every test: backend, frontend and end-to-end. It takes about two minutes on a 10-core Mac, and ends with a short summary. It keeps going if one part fails, names what failed at the end, and exits with an error. A leftover `.only` in a test also counts as a failure, because it would quietly skip other tests. It uses its own temporary databases, so it never touches your data.
