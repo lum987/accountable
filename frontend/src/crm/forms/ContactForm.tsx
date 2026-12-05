@@ -41,6 +41,29 @@ type Props = {
   onSaved?: (saved: ContactDetail) => void;
 };
 
+function startingValues(record?: Contact, defaultName?: string, defaultOrganizationId?: number | null): Values {
+  return {
+    name: record?.name ?? defaultName ?? "",
+    organization_id: record ? record.organization_id : (defaultOrganizationId ?? null),
+    email: record?.email ?? "",
+    phone: record?.phone ?? "",
+    job_title: record?.job_title ?? "",
+    status: record?.status ?? "lead",
+  };
+}
+
+/** Blank text is sent as nothing, so the record shows it as blank. */
+function toPayload(values: Values) {
+  return {
+    name: values.name,
+    organization_id: values.organization_id,
+    email: values.email || null,
+    phone: values.phone || null,
+    job_title: values.job_title || null,
+    status: values.status,
+  };
+}
+
 export function ContactForm({ record, defaultName, defaultOrganizationId, onClose, onSaved }: Props) {
   const organizations = useOrganizations();
   useCloseIfUnreadable([organizations], onClose);
@@ -58,14 +81,7 @@ export function ContactForm({ record, defaultName, defaultOrganizationId, onClos
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(contactSchema(record)),
-    defaultValues: {
-      name: record?.name ?? defaultName ?? "",
-      organization_id: record ? record.organization_id : (defaultOrganizationId ?? null),
-      email: record?.email ?? "",
-      phone: record?.phone ?? "",
-      job_title: record?.job_title ?? "",
-      status: record?.status ?? "lead",
-    },
+    defaultValues: startingValues(record, defaultName, defaultOrganizationId),
   });
 
   const organizationBlankAllowed = record !== undefined && record.organization_id === null;
@@ -76,14 +92,7 @@ export function ContactForm({ record, defaultName, defaultOrganizationId, onClos
 
   async function submit(values: Values) {
     try {
-      const saved = await save.mutateAsync({
-        name: values.name,
-        organization_id: values.organization_id,
-        email: values.email || null,
-        phone: values.phone || null,
-        job_title: values.job_title || null,
-        status: values.status,
-      });
+      const saved = await save.mutateAsync(toPayload(values));
       toast.success("Contact saved.");
       onSaved?.(saved);
       onClose();
@@ -100,10 +109,10 @@ export function ContactForm({ record, defaultName, defaultOrganizationId, onClos
       onClose={onClose}
       onSubmit={handleSubmit(submit)}
     >
-      <Field label="Name" htmlFor="contact-name" error={errors.name?.message}>
+      <Field label="Name" htmlFor="contact-name" error={errors.name}>
         <input id="contact-name" className="input" aria-invalid={!!errors.name} {...register("name")} />
       </Field>
-      <Field label="Organization" htmlFor="contact-organization" error={errors.organization_id?.message}>
+      <Field label="Organization" htmlFor="contact-organization" error={errors.organization_id}>
         <Controller
           control={control}
           name="organization_id"
@@ -126,16 +135,16 @@ export function ContactForm({ record, defaultName, defaultOrganizationId, onClos
         />
       </Field>
       <div className="grid grid-cols-2 gap-3.5">
-        <Field label="Email" htmlFor="contact-email" error={errors.email?.message}>
+        <Field label="Email" htmlFor="contact-email" error={errors.email}>
           <input id="contact-email" className="input" aria-invalid={!!errors.email} {...register("email")} />
         </Field>
-        <Field label="Phone" htmlFor="contact-phone" error={errors.phone?.message}>
+        <Field label="Phone" htmlFor="contact-phone" error={errors.phone}>
           <input id="contact-phone" className="input" {...register("phone")} />
         </Field>
-        <Field label="Job title" htmlFor="contact-job-title" error={errors.job_title?.message}>
+        <Field label="Job title" htmlFor="contact-job-title" error={errors.job_title}>
           <input id="contact-job-title" className="input" {...register("job_title")} />
         </Field>
-        <Field label="Status" htmlFor="contact-status" error={errors.status?.message}>
+        <Field label="Status" htmlFor="contact-status" error={errors.status}>
           <select id="contact-status" className="input" {...register("status")}>
             {STATUSES.map((status) => (
               <option key={status} value={status}>

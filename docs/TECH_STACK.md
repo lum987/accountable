@@ -13,6 +13,9 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 
 - `npm run dev` fetches whatever is missing on the first run, then starts the backend and the frontend together and prints the app's address
 - `npm test` runs all the tests and fails if any test fails
+- `npm run check` runs every check below, then `npm test` with a coverage floor, and fails if any of them fails
+- `npm run check:quick` runs the same checks without the end-to-end tests
+- `npm run format` fixes the formatting
 - `npm run seed` resets the database to the sample data, after asking
 - `npm run empty` empties the database, after asking
 
@@ -25,3 +28,13 @@ Testing will cover:
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
 
 The tests use a database of their own, so running them never changes your data.
+
+The checks behind `npm run check`:
+
+1. Frontend: Prettier for formatting, ESLint (the recommended TypeScript, React Hooks and accessibility rules) for lint, and `tsc` for types
+2. Backend: `ruff format` for formatting, `ruff check` for lint, and `ty` for types
+3. A cyclomatic complexity of at most 15 per function, from ESLint's `complexity` rule and ruff's C901 rule
+4. `gitleaks`, over the repo's files and its history. The git-ignored `.env` is allowed to hold secrets. gitleaks is the one tool installed outside npm and uv (`brew install gitleaks` on a Mac).
+5. Unit test coverage of at least 80%, on the backend (`pytest-cov`) and on the frontend (Vitest with `@vitest/coverage-v8`), measured on lines, statements, functions and branches
+
+The frontend stays on TypeScript 6, because `typescript-eslint` doesn't support TypeScript 7 yet. Move up when it does.

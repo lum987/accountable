@@ -1,0 +1,17 @@
+# Gitleaks settings: the default rules, plus the files that aren't part of the repo.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Git-ignored files: the local .env, installed packages, caches and data"
+paths = [
+  '''(^|/)\.env(\..+)?$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)\.git/''',
+  '''(^|/)data/''',
+  '''(^|/)(test-results|playwright-report|coverage|dist)/''',
+  '''(^|/)\.[a-z_]*cache/''',
+  '''(^|/)\.coverage(\..+)?$''',
+]

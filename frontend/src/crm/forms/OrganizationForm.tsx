@@ -28,6 +28,25 @@ type Props = {
   onSaved?: (saved: OrganizationDetail) => void;
 };
 
+function startingValues(record?: Organization, defaultName?: string): Values {
+  return {
+    name: record?.name ?? defaultName ?? "",
+    website: record?.website ?? "",
+    industry: record?.industry ?? "",
+    notes: record?.notes ?? "",
+  };
+}
+
+/** Blank text is sent as nothing, so the record shows it as blank. */
+function toPayload(values: Values) {
+  return {
+    name: values.name,
+    website: values.website || null,
+    industry: values.industry || null,
+    notes: values.notes || null,
+  };
+}
+
 export function OrganizationForm({ record, defaultName, onClose, onSaved }: Props) {
   const save = useSaveOrganization(record?.id);
   const {
@@ -38,22 +57,12 @@ export function OrganizationForm({ record, defaultName, onClose, onSaved }: Prop
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: record?.name ?? defaultName ?? "",
-      website: record?.website ?? "",
-      industry: record?.industry ?? "",
-      notes: record?.notes ?? "",
-    },
+    defaultValues: startingValues(record, defaultName),
   });
 
   async function submit(values: Values) {
     try {
-      const saved = await save.mutateAsync({
-        name: values.name,
-        website: values.website || null,
-        industry: values.industry || null,
-        notes: values.notes || null,
-      });
+      const saved = await save.mutateAsync(toPayload(values));
       toast.success("Organization saved.");
       onSaved?.(saved);
       onClose();
@@ -70,16 +79,16 @@ export function OrganizationForm({ record, defaultName, onClose, onSaved }: Prop
       onClose={onClose}
       onSubmit={handleSubmit(submit)}
     >
-      <Field label="Name" htmlFor="organization-name" error={errors.name?.message}>
+      <Field label="Name" htmlFor="organization-name" error={errors.name}>
         <input id="organization-name" className="input" aria-invalid={!!errors.name} {...register("name")} />
       </Field>
-      <Field label="Website" htmlFor="organization-website" error={errors.website?.message}>
+      <Field label="Website" htmlFor="organization-website" error={errors.website}>
         <input id="organization-website" className="input" aria-invalid={!!errors.website} {...register("website")} />
       </Field>
-      <Field label="Industry" htmlFor="organization-industry" error={errors.industry?.message}>
+      <Field label="Industry" htmlFor="organization-industry" error={errors.industry}>
         <input id="organization-industry" className="input" {...register("industry")} />
       </Field>
-      <Field label="Notes" htmlFor="organization-notes" error={errors.notes?.message}>
+      <Field label="Notes" htmlFor="organization-notes" error={errors.notes}>
         <textarea id="organization-notes" rows={3} className="input" {...register("notes")} />
       </Field>
     </FormDialog>

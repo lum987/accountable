@@ -48,7 +48,8 @@ These are the decisions the project owner has made, and the limits they leave.
 
 8. **The fonts come from npm packages, not Google Fonts.** The brand skill says Google Fonts. The packages hold the same fonts, so they look the same and work offline.
 9. **The stable drag-and-drop package has gone quiet.** `@dnd-kit/core` was last released in December 2024, though it's still by far the most used, at about 40 million downloads a week. Its successor, `@dnd-kit/react`, is active but still at 0.5.3. The product uses the stable package, whose React range covers React 19.
-10. **The Won and Lost columns only get longer.** One could reach hundreds of cards. Every deal stays on the board, each column scrolls by itself, and a test drags cards at the 500-deal limit.
+10. **The frontend stays on TypeScript 6.** `typescript-eslint` only supports TypeScript below 6.1, and TypeScript 7 has no JavaScript API for it to use. The checks need ESLint's TypeScript rules, so the frontend moves up when `typescript-eslint` does.
+11. **The Won and Lost columns only get longer.** One could reach hundreds of cards. Every deal stays on the board, each column scrolls by itself, and a test drags cards at the 500-deal limit.
 
 ### Other decisions
 
@@ -300,12 +301,14 @@ shared/                           expected-revenue-cases.json and website-cases.
 scripts/
   setup.mjs                       shared setup, used by the scripts below that start things, Node built-ins only
   dev.mjs                         npm run dev
-  test.mjs                        npm test
+  test.mjs                        npm test, which also takes --coverage and --unit
+  check.mjs, check-steps.mjs      npm run check and npm run check:quick, and the list of what they run
+  format.mjs                      npm run format
   data.mjs                        npm run seed and npm run empty
   test-plan.mjs                   how npm test shares out the machine, and where each worker's servers are
   test-servers.mjs                starts one backend and one Vite server for each Playwright worker
   test-report.mjs                 turns what each test runner wrote into the summary that ends npm test
-  setup.test.mjs, test-plan.test.mjs, test-report.test.mjs
+  setup.test.mjs, test-plan.test.mjs, test-report.test.mjs, check-steps.test.mjs
 backend/accountable/
   main.py                         app, trusted hosts, JSON-only check, startup, routers
   db.py                           engine, metadata, foreign keys, write lock, migrations on start
@@ -357,8 +360,9 @@ Versions were checked on 2026-10-31. All of them accept React 19.3, and Tailwind
 | Fonts | `@fontsource-variable/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource-variable/jetbrains-mono` (OFL-1.1, the font files ship in the packages) |
 | Running both servers | concurrently |
 | Backend | FastAPI, Uvicorn, SQLAlchemy Core, Alembic, Pydantic |
-| Frontend tools | `typescript`, `@vitejs/plugin-react`, `@tailwindcss/vite` |
-| Test tools | Vitest, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `pytest`, `httpx`, `@playwright/test` |
+| Frontend tools | `typescript` 6, `@vitejs/plugin-react`, `@tailwindcss/vite` |
+| Checks | Prettier, ESLint with `typescript-eslint`, `eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y`; `ruff` and `ty`; `gitleaks` |
+| Test tools | Vitest, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `pytest`, `pytest-cov`, `@vitest/coverage-v8`, `httpx`, `@playwright/test` |
 
 Alembic is here because people will have real data in the database from day one, and later features will change the tables. Without migrations, the only way to pick up a new column would be a reset that wipes that data. Migrations run by themselves when the backend starts.
 
@@ -669,6 +673,9 @@ The figures in the mockups come from `docs/mockups/shared.js` and are examples. 
 |---|---|
 | `npm run dev` | Sets up if needed, starts the app, prints its address |
 | `npm test` | Sets up if needed, runs the type check and all tests, fails if any fail |
+| `npm run check` | Runs the formatting, lint, complexity, type and secret checks, then every test with an 80% unit test coverage floor. Fails if any of them fails |
+| `npm run check:quick` | The same checks without the end-to-end and speed tests |
+| `npm run format` | Fixes the formatting of the frontend and the backend |
 | `npm run seed` | Resets to the sample data, after asking |
 | `npm run empty` | Empties the database, after asking |
 

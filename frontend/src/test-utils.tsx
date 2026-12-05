@@ -2,10 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { vi } from "vitest";
 
-import { queryDefaults } from "./App";
+import { queryDefaults, routes } from "./App";
 
 export const META = {
   stages: [
@@ -22,7 +23,7 @@ export const META = {
 
 export type Call = { method: string; path: string; body: unknown };
 
-type Handler = (body: any) => { status?: number; body: unknown };
+type Handler = (body: Record<string, unknown>) => { status?: number; body: unknown };
 
 /** Stands in for the backend. Keys are "METHOD /path". Returns the calls made. */
 export function mockApi(routes: Record<string, unknown | Handler>): Call[] {
@@ -62,4 +63,16 @@ export function renderApp(ui: ReactNode) {
 export function user() {
   // Radix sets pointer-events on the body while a dialog is open.
   return userEvent.setup({ pointerEventsCheck: 0 });
+}
+
+/** The whole app at an address, with every screen and the top bar. */
+export function renderRoute(address: string) {
+  const client = new QueryClient({ defaultOptions: queryDefaults });
+  const router = createMemoryRouter(routes, { initialEntries: [address] });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return { ...view, client, router };
 }

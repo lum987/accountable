@@ -147,6 +147,18 @@ Everything lives in one file, `data/accountable.db`. Copy that file somewhere sa
 
 Accountable has only been run on a Mac. It's built to work the same on Windows and Linux, but nobody has tried it there yet. Safari and Firefox may work, but only Chrome is checked.
 
+## Running the checks
+
+`npm run check` runs every check and then every test, and fails if any of them fails. It takes about two minutes. It runs, side by side:
+
+- Prettier, ESLint and `tsc` on the frontend
+- `ruff format`, `ruff check` and `ty` on the backend
+- `gitleaks` on the repo's files and on its history. It needs to be installed once (`brew install gitleaks` on a Mac). A secret in the git-ignored `.env` is fine.
+
+Then it runs `npm test` with a coverage floor: at least 80% of the backend, and at least 80% of the frontend's lines, statements, functions and branches, must be run by the unit tests. Functions are also limited to a cyclomatic complexity of 15, in both languages.
+
+`npm run check:quick` does the same without the end-to-end and speed tests, which is about 25 seconds. `npm run format` fixes the formatting.
+
 ## Running the tests
 
 `npm test` runs the type check and every test: backend, frontend and end-to-end. It takes about two minutes on a 10-core Mac, and ends with a short summary. It keeps going if one part fails, names what failed at the end, and exits with an error. A leftover `.only` in a test also counts as a failure, because it would quietly skip other tests. It uses its own temporary databases, so it never touches your data.

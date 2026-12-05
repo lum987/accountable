@@ -6,6 +6,7 @@ import {
   useDraggable,
   useSensor,
   useSensors,
+  type ClientRect,
   type CollisionDetection,
   type DragEndEvent,
   type DragMoveEvent,
@@ -15,6 +16,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -60,6 +62,7 @@ const columnUnderCard: CollisionDetection = ({ collisionRect, droppableRects, dr
 /** Up and down only: nothing on the board scrolls sideways. */
 const AUTO_SCROLL = { threshold: { x: 0, y: 0.2 }, acceleration: 14 };
 
+type Point = { x: number; y: number };
 type Slot = { id: number; top: number; height: number };
 type Drop = { stage: Stage; beforeId: number | null; place: number };
 
@@ -84,6 +87,11 @@ function heightOfPlace(slots: Slot[], place: number): number {
   if (place <= 0) return slots[0].top;
   if (place >= slots.length) return slots[slots.length - 1].top + slots[slots.length - 1].height;
   return (middle(slots[place - 1]) + middle(slots[place])) / 2;
+}
+
+/** The deal just below this one in its column, or null if it's the last. */
+function dealBelow(column: Deal[], dealId: number): number | null {
+  return column[column.findIndex((deal) => deal.id === dealId) + 1]?.id ?? null;
 }
 
 /** The first card whose middle is below y: the moved card goes just above it. */
@@ -130,7 +138,9 @@ function Columns({
   const [armedId, setArmedId] = useState<number | null>(null);
   const { listeners, setNodeRef } = useDraggable({ id: armedId ?? NO_DEAL, disabled: armedId === null });
   const listenersRef = useRef(listeners);
-  listenersRef.current = listeners;
+  useLayoutEffect(() => {
+    listenersRef.current = listeners;
+  });
 
   function arm(target: EventTarget): boolean {
     const card = (target as HTMLElement).closest<HTMLElement>("[data-deal-id]");
@@ -149,7 +159,9 @@ function Columns({
   }
 
   return (
+    // Only passes the pointer and keyboard events of the cards inside it on, so it has no role of its own.
     <div
+      role="presentation"
       onPointerDown={handlePointerDown}
       onKeyDown={handleKeyDown}
       data-dragging={draggingId !== null}
@@ -198,51 +210,58 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
   }, []);
 
   const columnsRef = useRef(columns);
-  columnsRef.current = columns;
+  useLayoutEffect(() => {
+    columnsRef.current = columns;
+  });
+
+  /** One place up or down in the column the card is over, or in the one it started in. */
+  const stepVertically = useCallback(
+    (down: boolean, dealId: number, collisionRect: ClientRect, { x, y }: Point): Point | undefined => {
+      const start = STAGES.find((stage) => columnsRef.current[stage].some((deal) => deal.id === dealId));
+      const stage = dropRef.current?.stage ?? start;
+      const list = stage ? lists.current.get(stage) : undefined;
+      if (!stage || !list) return undefined;
+
+      let measured = slots.current.get(stage);
+      if (!measured) {
+        measured = measureColumn(list, dealId);
+        slots.current.set(stage, measured);
+      }
+
+      const current = dropRef.current;
+      const beforeId = current ? current.beforeId : dealBelow(columnsRef.current[stage], dealId);
+      const place = beforeId === null ? measured.length : measured.findIndex((slot) => slot.id === beforeId);
+      const target = Math.max(0, Math.min(measured.length, place + (down ? 1 : -1)));
+
+      const middle = collisionRect.top + collisionRect.height / 2;
+      const now = middle - list.getBoundingClientRect().top + list.scrollTop;
+      return { x, y: y + heightOfPlace(measured, target) - now };
+    },
+    [],
+  );
 
   /**
    * Up and down step between the places in a column, rather than by a fixed
    * distance, so one press always moves one place, however long the column is.
    * Left and right step one column across, staying at the same height.
    */
-  const stepByPlace = useCallback<KeyboardCoordinateGetter>((event, { active, currentCoordinates, context }) => {
-    const { collisionRect } = context;
-    if (!collisionRect) return undefined;
-    const { x, y } = currentCoordinates;
+  const stepByPlace = useCallback<KeyboardCoordinateGetter>(
+    (event, { active, currentCoordinates, context }) => {
+      const { collisionRect } = context;
+      if (!collisionRect) return undefined;
 
-    if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
+      if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
+        event.preventDefault();
+        const across = collisionRect.width + CARD_GAP;
+        const { x, y } = currentCoordinates;
+        return { x: x + (event.code === "ArrowRight" ? across : -across), y };
+      }
+      if (event.code !== "ArrowUp" && event.code !== "ArrowDown") return undefined;
       event.preventDefault();
-      const across = collisionRect.width + CARD_GAP;
-      return { x: x + (event.code === "ArrowRight" ? across : -across), y };
-    }
-    if (event.code !== "ArrowUp" && event.code !== "ArrowDown") return undefined;
-    event.preventDefault();
-
-    const dealId = active as number;
-    const start = STAGES.find((stage) => columnsRef.current[stage].some((deal) => deal.id === dealId));
-    const stage = dropRef.current?.stage ?? start;
-    const list = stage ? lists.current.get(stage) : undefined;
-    if (!stage || !list) return undefined;
-
-    let measured = slots.current.get(stage);
-    if (!measured) {
-      measured = measureColumn(list, dealId);
-      slots.current.set(stage, measured);
-    }
-
-    const current = dropRef.current;
-    const nextId = () => {
-      const column = columnsRef.current[stage];
-      return column[column.findIndex((deal) => deal.id === dealId) + 1]?.id ?? null;
-    };
-    const beforeId = current ? current.beforeId : nextId();
-    const place = beforeId === null ? measured.length : measured.findIndex((slot) => slot.id === beforeId);
-    const target = Math.max(0, Math.min(measured.length, place + (event.code === "ArrowDown" ? 1 : -1)));
-
-    const middle = collisionRect.top + collisionRect.height / 2;
-    const now = middle - list.getBoundingClientRect().top + list.scrollTop;
-    return { x, y: y + heightOfPlace(measured, target) - now };
-  }, []);
+      return stepVertically(event.code === "ArrowDown", active as number, collisionRect, currentCoordinates);
+    },
+    [stepVertically],
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -307,9 +326,7 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
     const deal = deals.find((item) => item.id === dealId);
     if (!target || !deal) return finish();
 
-    const column = columns[deal.stage];
-    const next = column[column.findIndex((item) => item.id === dealId) + 1]?.id ?? null;
-    if (deal.stage === target.stage && next === target.beforeId) return finish();
+    if (deal.stage === target.stage && dealBelow(columns[deal.stage], dealId) === target.beforeId) return finish();
 
     // The gap stays open until the new order arrives, a tick later. Closing it now
     // would show the card back in its old place for a frame.
@@ -318,7 +335,11 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
     setLandedId(dealId);
   }
 
-  useLayoutEffect(settle, [deals]);
+  // New deals mean the drop has landed, whatever else changed about the board.
+  const settleForNewDeals = useEffectEvent(settle);
+  useLayoutEffect(() => {
+    settleForNewDeals();
+  }, [deals]);
 
   useEffect(() => {
     if (landedId === null) return;
@@ -339,7 +360,8 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
       onDragCancel={finish}
     >
       <p id="board-instructions" className="sr-only">
-        Press Space to pick up a deal, use the arrow keys to move it, and press Space to drop it. Press Enter to open it.
+        Press Space to pick up a deal, use the arrow keys to move it, and press Space to drop it. Press Enter to open
+        it.
       </p>
       <Columns
         columns={columns}
@@ -353,9 +375,7 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
         onAdd={onAdd}
         listRef={listRef}
       />
-      <DragOverlay dropAnimation={null}>
-        {activeDeal && <DealCardLifted deal={activeDeal} today={today} />}
-      </DragOverlay>
+      <DragOverlay dropAnimation={null}>{activeDeal && <DealCardLifted deal={activeDeal} today={today} />}</DragOverlay>
     </DndContext>
   );
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 
 export type AddressChange = (next: URLSearchParams) => void;
@@ -9,11 +9,22 @@ export type AddressChange = (next: URLSearchParams) => void;
  * setSearchParams starts from the last render, so a change made before the page
  * has redrawn would undo the one before it. This keeps the newest address to
  * start from instead, and the address itself still has the last word.
+ *
+ * A change that didn't come from update(), such as back, forward or a link, is
+ * passed on to whoever asked through onExternalChange.
  */
 export function useAddress() {
   const [params, setParams] = useSearchParams();
   const latest = useRef(params);
   const sent = useRef(new Set<string>());
+  const watchers = useRef(new Set<AddressChange>());
+
+  const onExternalChange = useCallback((watcher: AddressChange) => {
+    watchers.current.add(watcher);
+    return () => {
+      watchers.current.delete(watcher);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const text = params.toString();
@@ -25,6 +36,7 @@ export function useAddress() {
     // Back, forward or a link.
     sent.current.clear();
     latest.current = params;
+    watchers.current.forEach((watcher) => watcher(params));
   }, [params]);
 
   function update(change: AddressChange) {
@@ -35,5 +47,5 @@ export function useAddress() {
     setParams(next, { replace: true });
   }
 
-  return { params, latest, update };
+  return { params, latest, update, onExternalChange };
 }

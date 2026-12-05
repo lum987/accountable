@@ -80,6 +80,60 @@ function blankToUndefined<V>(value: V | null | undefined | ""): V | undefined {
   return value === null || value === "" ? undefined : (value as V | undefined);
 }
 
+type SearchBoxProps = { noun: string; value: string; onChange: (value: string) => void };
+
+function SearchBox({ noun, value, onChange }: SearchBoxProps) {
+  return (
+    <div className="relative w-[320px]">
+      <Search size={16} aria-hidden="true" className="absolute top-[11px] left-3 text-muted" />
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={`Search ${noun === "activity" ? "activities" : `${noun}s`}`}
+        aria-label={`Search ${noun}s`}
+        className="input bg-panel pl-9"
+      />
+    </div>
+  );
+}
+
+type NothingToShowProps = {
+  noun: string;
+  /** How many rows there are, or undefined while they're loading or couldn't be read. */
+  total: number | undefined;
+  matching: number;
+  /** True when a search or filter is narrowing the rows. */
+  narrowed: boolean;
+  failed: boolean;
+  onAdd: () => void;
+  onClear: () => void;
+};
+
+/** What stands in for the rows while there are none to show, and why. */
+function NothingToShow({ noun, total, matching, narrowed, failed, onAdd, onClear }: NothingToShowProps) {
+  if (total === undefined) return failed ? null : <div className="h-40" aria-busy="true" />;
+  if (total === 0 && !narrowed) {
+    return (
+      <EmptyState message={`No ${noun}s yet. Add the first one.`}>
+        <button type="button" className="btn btn-primary" onClick={onAdd}>
+          Add {noun}
+        </button>
+      </EmptyState>
+    );
+  }
+  if (matching === 0 && narrowed) {
+    return (
+      <EmptyState message={`No ${noun}s match.`}>
+        <button type="button" className="btn btn-secondary" onClick={onClear}>
+          Clear search
+        </button>
+      </EmptyState>
+    );
+  }
+  return null;
+}
+
 export function DataTable<T extends RowData>({
   noun,
   rows,
@@ -98,13 +152,11 @@ export function DataTable<T extends RowData>({
   clearParams = [],
 }: Props<T>) {
   const navigate = useNavigate();
-  const { params, latest, update } = useAddress();
+  const { params, latest, update, onExternalChange } = useAddress();
 
   function readSort(address: URLSearchParams) {
     const id = address.get("sort");
-    return id && columns.some((column) => column.id === id)
-      ? { id, desc: address.get("dir") === "desc" }
-      : defaultSort;
+    return id && columns.some((column) => column.id === id) ? { id, desc: address.get("dir") === "desc" } : defaultSort;
   }
 
   function readPage(address: URLSearchParams) {
@@ -119,9 +171,7 @@ export function DataTable<T extends RowData>({
   // box fed from it would drop whatever was typed in between. It follows the
   // address only when something else changed it: Clear search, back or forward.
   const [searchText, setSearchText] = useState(search);
-  useEffect(() => {
-    if (search === (latest.current.get("q") ?? "")) setSearchText(search);
-  }, [search, latest]);
+  useEffect(() => onExternalChange((address) => setSearchText(address.get("q") ?? "")), [onExternalChange]);
 
   /** Ascending, then descending. A further click never clears the sort. */
   function toggleSort(id: string) {
@@ -144,6 +194,7 @@ export function DataTable<T extends RowData>({
   }
 
   function clearSearch() {
+    setSearchText("");
     update((next) => {
       next.delete("q");
       next.delete("page");
@@ -219,40 +270,22 @@ export function DataTable<T extends RowData>({
   return (
     <div className="flex flex-col gap-2.5 px-5 pb-4">
       <div className="flex items-center gap-3">
-        <div className="relative w-[320px]">
-          <Search size={16} aria-hidden="true" className="absolute top-[11px] left-3 text-muted" />
-          <input
-            type="search"
-            value={searchText}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search ${noun === "activity" ? "activities" : `${noun}s`}`}
-            aria-label={`Search ${noun}s`}
-            className="input bg-panel pl-9"
-          />
-        </div>
+        <SearchBox noun={noun} value={searchText} onChange={setSearch} />
         {filters?.(update)}
       </div>
 
       <div className="panel p-2">
         <LoadFailed keeping={rows !== undefined} error={error} onRetry={onRetry} />
 
-        {rows !== undefined && rows.length === 0 && !search && !filtered && (
-          <EmptyState message={`No ${noun}s yet. Add the first one.`}>
-            <button type="button" className="btn btn-primary" onClick={onAdd}>
-              Add {noun}
-            </button>
-          </EmptyState>
-        )}
-
-        {rows !== undefined && matching === 0 && (search !== "" || filtered) && (
-          <EmptyState message={`No ${noun}s match.`}>
-            <button type="button" className="btn btn-secondary" onClick={clearSearch}>
-              Clear search
-            </button>
-          </EmptyState>
-        )}
-
-        {rows === undefined && !error && <div className="h-40" aria-busy="true" />}
+        <NothingToShow
+          noun={noun}
+          total={rows?.length}
+          matching={matching}
+          narrowed={search !== "" || filtered}
+          failed={Boolean(error)}
+          onAdd={onAdd}
+          onClear={clearSearch}
+        />
 
         {matching > 0 && (
           <table className="w-full table-fixed border-separate border-spacing-0">
