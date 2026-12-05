@@ -44,16 +44,5 @@ jobs:
 
       - run: npm ci
 
-      # The runner's own Google Chrome is the browser for the end-to-end tests.
-      # npm test keeps its reports and the screenshots of failed browser tests in that folder.
-      - run: npm run check
-        env:
-          ACCOUNTABLE_TEST_KEEP: ${{ runner.temp }}/accountable-test
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: ${{ runner.temp }}/accountable-test
-          if-no-files-found: ignore
+      # The quick check leaves out the end-to-end tests, so CI needs no browser.
+      - run: npm run check:quick

@@ -168,7 +168,7 @@ Then it runs `npm test` with a coverage floor: at least 80% of the backend, and 
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` has one job, `check`, that runs on every push to any branch. It installs `gitleaks` and scans the files and the history first, then installs Node and uv and runs `npm run check` with the Google Chrome on GitHub's runner. If it fails, the run uploads the `playwright-report` artifact. It uses no secrets. `ACCOUNTABLE_TEST_KEEP=<folder> npm test` keeps the test run's reports and the screenshots of failed browser tests in that folder instead of deleting them, which is how the workflow gets them.
+`.github/workflows/ci.yml` has one job, `check`, that runs on every push to any branch. It installs `gitleaks` and scans the files and the history first, then installs Node and uv and runs `npm run check:quick`. That is every check and the unit tests with their coverage floor, but not the end-to-end and speed tests, so CI needs no browser and uploads no report. Those tests run only on your computer, with `npm run check` or `npm test`, so run them before a merge. CI uses no secrets.
 
 ## Improving the harness
 
