@@ -1,0 +1,36 @@
+# Pre-commit: format the staged files, then lint, types and secrets. No tests, so it stays quick.
+# The full set of checks is `npm run check`. Skip this hook once with `git commit --no-verify`.
+
+pre-commit:
+  jobs:
+    - name: format
+      group:
+        jobs:
+          - name: frontend format (Prettier)
+            glob: "frontend/**/*"
+            run: node node_modules/prettier/bin/prettier.cjs --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: backend format (ruff format)
+            glob: "backend/**/*.py"
+            run: uv run --no-sync ruff format {staged_files}
+            stage_fixed: true
+
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: frontend lint (ESLint)
+            root: frontend/
+            glob: "*.{ts,tsx,js,mjs}"
+            run: node ../node_modules/eslint/bin/eslint.js --max-warnings 0 {staged_files}
+          - name: backend lint (ruff check)
+            glob: "backend/**/*.py"
+            run: uv run --no-sync ruff check {staged_files}
+          - name: frontend types (tsc)
+            glob: "frontend/**/*.{ts,tsx}"
+            run: node node_modules/typescript/bin/tsc --noEmit -p frontend
+          - name: backend types (ty)
+            glob: "backend/**/*.py"
+            run: uv run --no-sync ty check
+          - name: secrets (gitleaks)
+            run: gitleaks git --staged --no-banner --redact --verbose .

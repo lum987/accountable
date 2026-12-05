@@ -159,6 +159,12 @@ Then it runs `npm test` with a coverage floor: at least 80% of the backend, and 
 
 `npm run check:quick` does the same without the end-to-end and speed tests, which is about 25 seconds. `npm run format` fixes the formatting.
 
+## Hooks
+
+- **Git pre-commit (Lefthook, `lefthook.yml`):** formats the staged files and stages the result, then runs lint, types and `gitleaks` on the staged changes. It skips the tests. `npm install` installs it, and `git commit --no-verify` skips it once.
+- **Coding agent, on finishing a turn (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick` and sends a failure back to the agent. It blocks once per stop, so it can't loop.
+- **Coding agent, before an edit (`.claude/hooks/block-env-edit.mjs`):** blocks edits to `.env` and `.env.*`, except `.env.example`. It covers the edit tools, not shell commands.
+
 ## Running the tests
 
 `npm test` runs the type check and every test: backend, frontend and end-to-end. It takes about two minutes on a 10-core Mac, and ends with a short summary. It keeps going if one part fails, names what failed at the end, and exits with an error. A leftover `.only` in a test also counts as a failure, because it would quietly skip other tests. It uses its own temporary databases, so it never touches your data.
