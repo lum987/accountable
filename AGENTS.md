@@ -9,6 +9,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STANDARDS.md`: the coding standards. Follow them in all code you write.
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
+- `docs/IMPROVE.md`: the improve-the-harness step, run at Deploy
 
 Update `docs/STATUS.md` when you finish a piece of work
 

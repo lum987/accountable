@@ -170,6 +170,10 @@ Then it runs `npm test` with a coverage floor: at least 80% of the backend, and 
 
 `.github/workflows/ci.yml` has one job, `check`, that runs on every push to any branch. It installs `gitleaks` and scans the files and the history first, then installs Node and uv and runs `npm run check` with the Google Chrome on GitHub's runner. If it fails, the run uploads the `playwright-report` artifact. It uses no secrets. `ACCOUNTABLE_TEST_KEEP=<folder> npm test` keeps the test run's reports and the screenshots of failed browser tests in that folder instead of deleting them, which is how the workflow gets them.
 
+## Improving the harness
+
+`AGENTS.md` has a Deploy section: after the review fixes and before the merge, the agent follows `docs/IMPROVE.md`. That file has it look at what went wrong on the change, add a correction to `AGENTS.md` or `docs/REVIEW.md` for a mistake that has happened twice (checking the review findings above for earlier occurrences), remove anything out of date, and finally improve `docs/IMPROVE.md` itself.
+
 ## Running the tests
 
 `npm test` runs the type check and every test: backend, frontend and end-to-end. It takes about two minutes on a 10-core Mac, and ends with a short summary. It keeps going if one part fails, names what failed at the end, and exits with an error. A leftover `.only` in a test also counts as a failure, because it would quietly skip other tests. It uses its own temporary databases, so it never touches your data.
